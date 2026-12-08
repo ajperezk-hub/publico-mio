@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Robot Boxers</title>
+<meta name="claude:search" content="A small 3D robot boxing game played from behind your fighter in a third-person view. Pick one of four boxing robots, then trade left and right punches and blocks with a computer opponent in a roped ring until one robot's head springs off its shoulders. Toy-style arcade fighter with chunky colored robots under a spotlight.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: loud toy-arcade fun, chunky and bright under one hard spotlight.
+   IDEA: a plastic tabletop boxing toy: two robots on a yellow mat, heads on springs.
+   PICTURE: the live 3D ring itself, filling the screen behind every menu.
+   COLOUR and TYPE: night arena #0d0e14, mat yellow #f4d35e, robot primaries; Bungee + Barlow.
+   LAYOUT: full-bleed canvas; HUD bars along the top; menus float as one centered panel. */
+:root{color-scheme:dark;--bg:#0d0e14;--ink:#f6f3ea;--mat:#f4d35e;--hot:#ff4d3d;--panel:rgba(16,17,26,.86)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0}
+#stage canvas{display:block;width:100%;height:100%}
+h1,h2,.big{font-family:Bungee,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+.layer{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px}
+.hide{display:none!important}
+.panel{background:var(--panel);border:2px solid #2a2c3a;border-radius:18px;padding:clamp(18px,3vw,32px);width:min(980px,100%);max-height:100%;overflow:auto;box-shadow:0 30px 80px #000a}
+.panel h1{font-size:clamp(32px,6vw,52px);color:var(--mat);text-wrap:balance}
+.panel p{margin:.4em 0 1.2em;color:#c9c6bd}
+.cards{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+@media(max-width:760px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.card{all:unset;cursor:pointer;background:#191a25;border:2px solid #2d2f3f;border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:transform .15s,border-color .15s}
+.card:hover,.card:focus-visible{transform:translateY(-4px);border-color:var(--c)}
+.card:focus-visible{outline:3px solid var(--mat);outline-offset:2px}
+.card svg{width:100%;height:110px;background:radial-gradient(circle at 50% 80%,#2a2c3c,#14151e 70%);border-radius:10px}
+.card b{font-family:Bungee,sans-serif;font-weight:400;font-size:17px;color:var(--c)}
+.card small{color:#aaa69c;font-size:14px;line-height:1.3}
+.stat{display:grid;grid-template-columns:4.2em 1fr;align-items:center;gap:6px;font-size:13px;color:#bbb}
+.stat i{display:block;height:7px;border-radius:4px;background:#2d2f3f;overflow:hidden}
+.stat i::after{content:"";display:block;height:100%;width:var(--w);background:var(--c)}
+.keys{margin-top:18px;font-size:14px;color:#aaa69c}
+kbd{font:700 13px Barlow,sans-serif;background:#2a2c3a;border-radius:5px;padding:1px 6px;color:#fff}
+#hud{position:fixed;left:0;right:0;top:0;padding:14px max(3vw,12px);display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:start;pointer-events:none}
+.bar{display:flex;flex-direction:column;gap:4px}
+.bar.r{align-items:flex-end;text-align:right}
+.bar span{font-family:Bungee,sans-serif;font-size:15px;text-shadow:0 2px 0 #000}
+.hp{width:100%;height:18px;background:#000a;border:2px solid #fff3;border-radius:9px;overflow:hidden}
+.hp div{height:100%;width:100%;background:linear-gradient(#ffe066,#f4a02c);transition:width .15s}
+.bar.r .hp div{margin-left:auto;background:linear-gradient(#ff7a6b,#d62828)}
+#vs{font-family:Bungee,sans-serif;font-size:20px;color:var(--mat);padding-top:8px}
+#msg{position:fixed;left:0;right:0;top:34%;text-align:center;font-family:Bungee,sans-serif;font-size:clamp(40px,10vw,96px);color:var(--mat);text-shadow:0 6px 0 #000,0 0 30px #0008;pointer-events:none;transition:opacity .3s}
+#help{position:fixed;bottom:12px;left:0;right:0;text-align:center;font-size:14px;color:#cfcabd;text-shadow:0 1px 2px #000;pointer-events:none}
+.btns{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin-top:18px}
+.btn{all:unset;cursor:pointer;font-family:Bungee,sans-serif;font-size:18px;padding:12px 22px;border-radius:12px;background:var(--mat);color:#1a1300;min-height:20px}
+.btn.alt{background:#2a2c3a;color:#fff}
+.btn:focus-visible{outline:3px solid #fff;outline-offset:2px}
+#over .panel{width:min(520px,100%);text-align:center}
+#pad{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:14px;pointer-events:none}
+@media(pointer:coarse){#pad.on{display:flex}#help{display:none}}
+.dp{display:grid;grid-template-columns:repeat(3,56px);grid-template-rows:repeat(3,56px);gap:4px}
+.pb{pointer-events:auto;border:0;border-radius:14px;background:#ffffff26;color:#fff;font:700 16px Barlow,sans-serif;touch-action:none}
+.pb:active{background:#ffffff55}
+.acts{display:grid;grid-template-columns:repeat(2,72px);gap:8px}
+.acts .pb{height:72px;font-family:Bungee,sans-serif;font-size:14px}
+.acts .blk{grid-column:span 2;height:52px;background:#4da3ff44}
+@media(prefers-reduced-motion:reduce){.card{transition:none}}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="hud" class="hide">
+  <div class="bar"><span id="pName">You</span><div class="hp"><div id="pHp"></div></div></div>
+  <div id="vs">VS</div>
+  <div class="bar r"><span id="eName">CPU</span><div class="hp"><div id="eHp"></div></div></div>
+</div>
+<div id="msg"></div>
+<div id="help" class="hide"><kbd>W A S D</kbd> move &nbsp; <kbd>J</kbd> left punch &nbsp; <kbd>K</kbd> right punch &nbsp; <kbd>L</kbd> or <kbd>Shift</kbd> block</div>
+
+<div id="select" class="layer">
+  <div class="panel">
+    <h1>Robot Boxers</h1>
+    <p>Pick your robot. Knock your rival's block off before it knocks off yours.</p>
+    <div class="cards" id="cards"></div>
+    <div class="keys"><kbd>W A S D</kbd> or arrows to move · <kbd>J</kbd>/<kbd>Z</kbd> left punch · <kbd>K</kbd>/<kbd>X</kbd> right punch · <kbd>L</kbd>/<kbd>Shift</kbd> block. On touch screens, on-screen buttons appear.</div>
+  </div>
+</div>
+
+<div id="over" class="layer hide">
+  <div class="panel">
+    <h2 class="big" id="overT" style="font-size:44px;color:var(--mat)">You win!</h2>
+    <p id="overS"></p>
+    <div class="btns"><button class="btn" id="again">Rematch</button><button class="btn alt" id="pick">Choose robot</button></div>
+  </div>
+</div>
+
+<div id="pad">
+  <div class="dp">
+    <span></span><button class="pb" data-k="f">&#9650;</button><span></span>
+    <button class="pb" data-k="l">&#9664;</button><span></span><button class="pb" data-k="r">&#9654;</button>
+    <span></span><button class="pb" data-k="b">&#9660;</button><span></span>
+  </div>
+  <div class="acts">
+    <button class="pb" data-k="p0">Left</button><button class="pb" data-k="p1">Right</button>
+    <button class="pb blk" data-k="g">Block</button>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const ROBOTS=[
+  {name:'Red Brawler',css:'#e63946',color:0xd62828,accent:0xffd23f,hp:100,power:9,speed:1,reach:1,move:3.2,body:[1,1,1],fist:.28,desc:'Balanced all-rounder. Good at everything.'},
+  {name:'Iron Tank',css:'#4d8dff',color:0x2f6fd6,accent:0xd5dbe6,hp:140,power:12.5,speed:.72,reach:.9,move:2.4,body:[1.25,1.05,1.15],fist:.36,desc:'Slow and heavy. Huge armor, huge hits.'},
+  {name:'Volt Runner',css:'#f2b705',color:0xf2b705,accent:0x222222,hp:80,power:6.5,speed:1.5,reach:.95,move:4.4,body:[.85,.95,.85],fist:.24,desc:'Lightning-fast jabs and footwork.'},
+  {name:'Long Arm',css:'#a678ff',color:0x7b3fe4,accent:0xff8a3d,hp:95,power:8,speed:.95,reach:1.45,move:3,body:[.95,1.15,.9],fist:.27,desc:'Tall with long reach. Hits from afar.'}
+];
+const REST=.55, $=id=>document.getElementById(id);
+
+/* ---------- select cards ---------- */
+const icon=r=>`<svg viewBox="0 0 120 110"><ellipse cx="60" cy="102" rx="40" ry="6" fill="#0006"/>
+<g transform="translate(60 0) scale(${r.body[0]} ${r.body[1]}) translate(-60 ${(1-r.body[1])*90})">
+<rect x="48" y="70" width="8" height="28" rx="3" fill="#444"/><rect x="64" y="70" width="8" height="28" rx="3" fill="#444"/>
+<rect x="36" y="38" width="48" height="36" rx="8" fill="${r.css}"/><rect x="48" y="46" width="24" height="16" rx="4" fill="#0003"/>
+<rect x="56" y="30" width="8" height="10" fill="#555"/><rect x="44" y="10" width="32" height="24" rx="6" fill="${r.css}"/>
+<rect x="49" y="18" width="22" height="6" rx="3" fill="#fff" opacity=".9"/>
+<circle cx="${32-r.reach*6}" cy="48" r="${r.fist*36}" fill="#ddd"/><circle cx="${88+r.reach*6}" cy="48" r="${r.fist*36}" fill="#ddd"/></g></svg>`;
+const st=(l,v)=>`<div class="stat">${l}<i style="--w:${Math.round(v*100)}%"></i></div>`;
+$('cards').innerHTML=ROBOTS.map((r,i)=>`<button class="card" data-i="${i}" style="--c:${r.css}">${icon(r)}<b>${r.name}</b><small>${r.desc}</small>
+${st('Power',r.power/13)}${st('Speed',r.speed/1.5)}${st('Armor',r.hp/140)}${st('Reach',r.reach/1.45)}</button>`).join('');
+
+/* ---------- three.js scene ---------- */
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+$('stage').appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0d0e14);scene.fog=new THREE.Fog(0x0d0e14,18,40);
+const cam=new THREE.PerspectiveCamera(55,1,.1,100);cam.position.set(0,6,10);
+scene.add(new THREE.HemisphereLight(0xbfd4ff,0x221a2a,.55));
+const spot=new THREE.SpotLight(0xfff3dd,.95,40,.62,.5);spot.position.set(0,15,2);spot.castShadow=true;spot.shadow.mapSize.set(1024,1024);scene.add(spot);
+const rim1=new THREE.PointLight(0xff4d3d,.8,25);rim1.position.set(-8,5,-8);scene.add(rim1);
+const rim2=new THREE.PointLight(0x4da3ff,.8,25);rim2.position.set(8,5,8);scene.add(rim2);
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.5,metalness:.2},o));
+const add=(geo,mat,parent,x=0,y=0,z=0)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;parent.add(m);return m};
+// ring
+const floor=add(new THREE.PlaneGeometry(80,80),M(0x15161f,{roughness:.9}),scene,0,-1);floor.rotation.x=-Math.PI/2;
+add(new THREE.BoxGeometry(12.4,1,12.4),M(0x8c1c13),scene,0,-.5,0);
+add(new THREE.BoxGeometry(11.6,.12,11.6),M(0xf4d35e,{roughness:.8}),scene,0,.04,0);
+const C=5.6,ropeM=M(0xff4d3d,{roughness:.4}),postM=M(0xdcdcdc,{metalness:.7,roughness:.3});
+const corners=[[-C,-C],[C,-C],[C,C],[-C,C]];
+corners.forEach(([x,z])=>add(new THREE.CylinderGeometry(.14,.14,2.2,12),postM,scene,x,1.1,z));
+for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];
+  for(const y of[.7,1.25,1.8]){const r=add(new THREE.CylinderGeometry(.045,.045,C*2,8),ropeM,scene,(a[0]+b[0])/2,y,(a[1]+b[1])/2);
+    if(a[0]===b[0])r.rotation.x=Math.PI/2;else r.rotation.z=Math.PI/2;}}
+
+function buildRobot(d){
+  const g=new THREE.Group(),body=M(d.color,{metalness:.45,roughness:.35}),acc=M(d.accent),joint=M(0x3a3d48,{metalness:.6}),fistM=M(0xeeeeee,{roughness:.3});
+  for(const s of[-1,1]){add(new THREE.CylinderGeometry(.17,.2,.9,12),joint,g,s*.3,.5,0);add(new THREE.BoxGeometry(.36,.16,.55),body,g,s*.3,.08,.08)}
+  add(new THREE.BoxGeometry(.9,.3,.55),joint,g,0,1,0);
+  add(new THREE.BoxGeometry(1.25,1,.72),body,g,0,1.6,0);
+  add(new THREE.BoxGeometry(.7,.45,.08),acc,g,0,1.65,.38);
+  const head=new THREE.Group();head.position.y=2.1;g.add(head);
+  const neck=add(new THREE.CylinderGeometry(.12,.12,.25,10),joint,head,0,.05,0);
+  add(new THREE.BoxGeometry(.64,.5,.58),body,head,0,.38,0);
+  add(new THREE.BoxGeometry(.5,.12,.06),M(d.accent,{emissive:d.accent,emissiveIntensity:.8}),head,0,.42,.3);
+  add(new THREE.SphereGeometry(.07,10,8),acc,head,0,.75,0);add(new THREE.CylinderGeometry(.02,.02,.15,6),joint,head,0,.66,0);
+  const spring=add(new THREE.CylinderGeometry(.08,.08,1,8),M(0xbbbbbb,{metalness:.9,roughness:.2}),head,0,0,0);spring.visible=false;
+  const arms=[-1,1].map(s=>{
+    const grp=new THREE.Group();grp.position.set(s*.72,1.85,.05);grp.rotation.y=-s*.12;g.add(grp);
+    add(new THREE.SphereGeometry(.24,14,10),joint,grp);
+    const fore=add(new THREE.CylinderGeometry(.11,.13,1,10),body,grp);fore.rotation.x=Math.PI/2;
+    const fist=add(new THREE.SphereGeometry(d.fist,16,12),fistM,grp);
+    return{grp,fore,fist,ext:REST,st:0,t:0,s};
+  });
+  g.scale.set(...d.body);
+  return{g,head,neck,spring,arms,mats:[body]};
+}
+
+/* ---------- game state ---------- */
+let pl=null,en=null,state='menu',pIdx=0,eIdx=1,shake=0,msgT=0,clockT=0,actx=null;
+const inp={f:0,b:0,l:0,r:0,g:0};
+function makeFighter(d,z){
+  const r=buildRobot(d);scene.add(r.g);
+  return Object.assign(r,{d,pos:new THREE.Vector3(0,.1,z),hp:d.hp,blocking:false,blockAmt:0,stun:0,flash:0,wob:0,ko:false,hOff:0,hV:0,cool:1,think:0,strafe:0,blockT:0,win:false});
+}
+function startFight(pi){
+  pIdx=pi;const others=[0,1,2,3].filter(i=>i!==pi);eIdx=others[Math.floor(Math.random()*3)];
+  if(pl){scene.remove(pl.g);scene.remove(en.g)}
+  pl=makeFighter(ROBOTS[pIdx],2.6);en=makeFighter(ROBOTS[eIdx],-2.6);
+  $('pName').textContent=ROBOTS[pIdx].name;$('eName').textContent=ROBOTS[eIdx].name;
+  ['select','over'].forEach(i=>$(i).classList.add('hide'));['hud','help'].forEach(i=>$(i).classList.remove('hide'));$('pad').classList.add('on');
+  updHp();state='intro';clockT=0;say('Ready...',1);
+}
+function say(t,dur){const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=dur}
+function updHp(){$('pHp').style.width=Math.max(0,pl.hp/pl.d.hp*100)+'%';$('eHp').style.width=Math.max(0,en.hp/en.d.hp*100)+'%'}
+
+/* ---------- audio ---------- */
+function sfx(type){
+  if(!actx)return;const t=actx.currentTime,o=actx.createOscillator(),g=actx.createGain();o.connect(g);g.connect(actx.destination);
+  const P={whoosh:['triangle',420,180,.06,.09],hit:['square',160,50,.18,.16],block:['sine',700,500,.1,.08],ko:['sawtooth',300,40,.2,.8]}[type];
+  o.type=P[0];o.frequency.setValueAtTime(P[1],t);o.frequency.exponentialRampToValueAtTime(P[2],t+P[4]);
+  g.gain.setValueAtTime(P[3],t);g.gain.exponentialRampToValueAtTime(.001,t+P[4]);o.start(t);o.stop(t+P[4]+.02);
+}
+
+/* ---------- combat ---------- */
+const other=f=>f===pl?en:pl, full=f=>REST+f.d.reach*1.1, range=f=>full(f)*f.d.body[2]+.45;
+function flatDist(a,b){return Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)}
+function punch(f,i){
+  if(state!=='fight'||f.ko||f.stun>0||f.blocking)return;
+  const a=f.arms[i];if(a.st!==0||f.arms[1-i].st===1)return;
+  a.st=1;a.t=0;sfx('whoosh');
+  if(f===pl&&!en.blocking&&en.stun<=0&&Math.random()<.3){en.blocking=true;en.blockT=.4+Math.random()*.3}
+}
+function land(att){
+  const def=other(att);if(def.ko||flatDist(att,def)>range(att))return;
+  let dmg=att.d.power*(.85+Math.random()*.3);const blocked=def.blocking;if(blocked)dmg*=.2;
+  def.hp-=dmg;def.flash=.15;
+  const dx=def.pos.x-att.pos.x,dz=def.pos.z-att.pos.z,L=Math.hypot(dx,dz)||1,k=blocked?.15:.45;
+  def.pos.x+=dx/L*k;def.pos.z+=dz/L*k;
+  if(!blocked){def.stun=.28;def.wob=1;sfx('hit')}else sfx('block');
+  if(def===pl)shake=blocked?.08:.25;
+  updHp();
+  if(def.hp<=0){def.ko=true;def.hV=9;att.win=true;state='over';sfx('ko');say('K.O.!',2);
+    setTimeout(()=>{const w=att===pl;$('overT').textContent=w?'You win!':'Knocked out!';
+      $('overS').textContent=w?`${pl.d.name} popped the lid off ${en.d.name}.`:`${en.d.name} knocked your block off. Try again?`;
+      $('over').classList.remove('hide');$('pad').classList.remove('on')},1800)}
+}
+function updArms(f,dt){
+  const sp=f.d.speed,fe=full(f);
+  for(const a of f.arms){
+    if(a.st===1){a.t+=dt;const k=Math.min(a.t/(.11/sp),1);a.ext=REST+(fe-REST)*k;if(k>=1){a.st=2;a.t=0;land(f)}}
+    else if(a.st===2){a.t+=dt;if(a.t>.06){a.st=3;a.t=0}}
+    else if(a.st===3){a.t+=dt;const k=Math.min(a.t/(.2/sp),1);a.ext=fe+(REST-fe)*k;if(k>=1)a.st=0}
+    else a.ext=REST;
+    if(f.win){a.grp.rotation.x+=(-2.4-a.grp.rotation.x)*dt*6;a.ext=REST}
+    else a.grp.rotation.x=-f.blockAmt*.95+(a.st===0?Math.sin(clockT*6+a.s)*.04:0);
+    a.fore.scale.y=a.ext;a.fore.position.z=a.ext/2;a.fist.position.z=a.ext;
+  }
+}
+function move(f,fw,sf,dt){
+  const o=other(f);let dx=o.pos.x-f.pos.x,dz=o.pos.z-f.pos.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+  let mx=dx*fw-dz*sf,mz=dz*fw+dx*sf;const n=Math.hypot(mx,mz);
+  if(n>0&&!f.ko){const v=f.d.move*(f.blocking?.45:1)*(f.stun>0?.3:1)*dt/n;f.pos.x+=mx*v;f.pos.z+=mz*v}
+}
+function separate(){
+  const dx=en.pos.x-pl.pos.x,dz=en.pos.z-pl.pos.z,L=Math.hypot(dx,dz)||1,min=1.45;
+  if(L<min){const p=(min-L)/2;pl.pos.x-=dx/L*p;pl.pos.z-=dz/L*p;en.pos.x+=dx/L*p;en.pos.z+=dz/L*p}
+  for(const f of[pl,en]){f.pos.x=Math.max(-4.8,Math.min(4.8,f.pos.x));f.pos.z=Math.max(-4.8,Math.min(4.8,f.pos.z))}
+}
+function ai(dt){
+  const e=en,d=flatDist(e,pl),rg=range(e);
+  e.think-=dt;if(e.think<=0){e.think=.4+Math.random()*.6;e.strafe=[-1,0,0,1][Math.floor(Math.random()*4)]}
+  if(e.blocking){e.blockT-=dt;if(e.blockT<=0)e.blocking=false}
+  const want=rg-.35,fw=d>want?1:d<want-.6?-1:0;
+  move(e,fw,e.strafe*.6,dt);
+  e.cool-=dt;
+  if(d<rg+.05&&e.cool<=0&&!e.blocking&&e.stun<=0){punch(e,Math.random()<.5?0:1);e.cool=(.45+Math.random()*.9)/Math.sqrt(e.d.speed)}
+}
+function updFighter(f,dt){
+  f.stun=Math.max(0,f.stun-dt);f.flash=Math.max(0,f.flash-dt);f.wob=Math.max(0,f.wob-dt*3);
+  f.blockAmt+=((f.blocking&&!f.ko?1:0)-f.blockAmt)*Math.min(1,dt*14);
+  updArms(f,dt);
+  const o=other(f);
+  f.g.position.set(f.pos.x,.1+(f.ko?0:Math.abs(Math.sin(clockT*5+(f===pl?0:1.5)))*.04),f.pos.z);
+  f.g.lookAt(o.pos.x,f.g.position.y,o.pos.z);
+  f.head.rotation.x=-Math.sin(f.wob*12)*f.wob*.5;
+  if(f.ko){f.hV+=(1.1-f.hOff)*55*dt;f.hV*=Math.pow(.04,dt);f.hOff+=f.hV*dt;
+    f.head.position.y=2.1+f.hOff;f.head.rotation.z=Math.sin(clockT*9)*.25*Math.min(1,f.hV*.3+.3);
+    f.spring.visible=true;f.spring.scale.y=Math.max(.01,f.hOff);f.spring.position.y=-f.hOff/2}
+  for(const m of f.mats)m.emissive.setRGB(f.flash*6,f.flash*6,f.flash*6);
+}
+
+/* ---------- loop ---------- */
+const clock=new THREE.Clock(),camT=new THREE.Vector3(),look=new THREE.Vector3(0,1.5,0);
+function frame(){
+  const dt=Math.min(clock.getDelta(),.05);clockT+=dt;
+  if(msgT>0){msgT-=dt;if(msgT<=0)$('msg').style.opacity=0}
+  if(!pl){const a=clockT*.15;cam.position.set(Math.sin(a)*11,6,Math.cos(a)*11);cam.lookAt(0,1,0)}
+  else{
+    if(state==='intro'&&clockT>1.1){state='fight';say('Fight!',.8)}
+    if(state==='fight'){pl.blocking=!!inp.g&&pl.stun<=0;move(pl,inp.f-inp.b,inp.r-inp.l,dt);ai(dt);separate()}
+    updFighter(pl,dt);updFighter(en,dt);
+    let dx=en.pos.x-pl.pos.x,dz=en.pos.z-pl.pos.z;const L=Math.hypot(dx,dz)||1;dx/=L;dz/=L;
+    camT.set(pl.pos.x-dx*5.2-dz*1.7,4.3,pl.pos.z-dz*5.2+dx*1.7);
+    cam.position.lerp(camT,Math.min(1,dt*6));
+    look.lerp(new THREE.Vector3(pl.pos.x+dx*2.6,1.6,pl.pos.z+dz*2.6),Math.min(1,dt*8));
+    if(shake>0){shake-=dt;cam.position.x+=(Math.random()-.5)*shake;cam.position.y+=(Math.random()-.5)*shake}
+    cam.lookAt(look);
+  }
+  renderer.render(scene,cam);requestAnimationFrame(frame);
+}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?70:55;cam.updateProjectionMatrix()}
+addEventListener('resize',resize);resize();frame();
+
+/* ---------- input ---------- */
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
+$('cards').addEventListener('click',e=>{const c=e.target.closest('.card');if(c){unlockAudio();startFight(+c.dataset.i)}});
+$('again').onclick=()=>startFight(pIdx);
+$('pick').onclick=()=>{$('over').classList.add('hide');$('select').classList.remove('hide');['hud','help'].forEach(i=>$(i).classList.add('hide'));state='menu'};
+const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyL:'g',ShiftLeft:'g',ShiftRight:'g',KeyC:'g'};
+addEventListener('keydown',e=>{
+  if(KM[e.code]){inp[KM[e.code]]=1;e.preventDefault()}
+  if(!pl||e.repeat)return;
+  if(e.code==='KeyJ'||e.code==='KeyZ')punch(pl,0);
+  if(e.code==='KeyK'||e.code==='KeyX')punch(pl,1);
+});
+addEventListener('keyup',e=>{if(KM[e.code])inp[KM[e.code]]=0});
+addEventListener('blur',()=>{for(const k in inp)inp[k]=0});
+document.querySelectorAll('#pad .pb').forEach(b=>{
+  const k=b.dataset.k;
+  b.addEventListener('pointerdown',e=>{e.preventDefault();unlockAudio();if(k[0]==='p')punch(pl,+k[1]);else inp[k]=1});
+  for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{if(k[0]!=='p')inp[k]=0});
+});
+addEventListener('contextmenu',e=>e.preventDefault());
+}
+</script>
+</body>
+</html>
