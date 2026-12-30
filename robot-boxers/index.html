@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
 <title>Robot Boxers</title>
-<meta name="claude:search" content="A 3D robot boxing game played from behind your fighter in a third-person view. Choose one of six very different robots, on legs, treads, a unicycle, stilts, hover thrusters or four crab legs, then move freely around a roped ring, turn, and trade punches and blocks with a computer opponent until one robot's head springs off. Toy-style arcade fighter under a spotlight.">
+<meta name="claude:search" content="A 3D robot boxing game played from behind your fighter in a third-person view. Choose one of six very different robots, on legs, treads, a unicycle, stilts, hover thrusters or four crab legs, then move freely around a roped ring, tilt the phone to lean and dodge, and trade punches and blocks with a computer opponent until one robot's head springs off. Toy-style arcade fighter under a spotlight.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Bungee&family=Barlow:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -76,20 +76,20 @@ kbd{font:700 13px Barlow,sans-serif;background:#2a2c3a;border-radius:5px;padding
 
 <div id="hud" class="hide">
   <div class="bar"><span id="pName">You</span><div class="hp"><div id="pHp"></div></div></div>
-  <div id="vs">VS<span id="lockTag">Free aim</span></div>
+  <div id="vs">VS<span id="lockTag">Tilt off: use Q/E</span></div>
   <div class="bar r"><span id="eName">CPU</span><div class="hp"><div id="eHp"></div></div></div>
 </div>
 <div id="msg"></div>
 <div id="pop"></div>
 <div id="ind" class="hide"></div>
-<div id="help" class="hide"><kbd>W A S D</kbd> move &nbsp; <kbd>Q</kbd> <kbd>E</kbd> or mouse turn &nbsp; <kbd>J</kbd> / <kbd>K</kbd> or click punch &nbsp; <kbd>L</kbd> or <kbd>Shift</kbd> block &nbsp; <kbd>F</kbd> lock on</div>
+<div id="help" class="hide"><kbd>W A S D</kbd> move &nbsp; <kbd>Q</kbd> <kbd>E</kbd> lean to dodge &nbsp; <kbd>J</kbd> / <kbd>K</kbd> or click punch &nbsp; <kbd>L</kbd> or <kbd>Shift</kbd> block</div>
 
 <div id="select" class="layer">
   <div class="panel">
     <h1>Robot Boxers</h1>
-    <p>Pick your robot. Move anywhere in the ring, turn to line up your punches, and knock your rival's head off. Blocks only stop punches from the front, so get round the side.</p>
+    <p>Pick your robot. Move anywhere in the ring and knock your rival's head off. The robots always face each other. Tilt your phone left or right to lean your robot out of the way of punches.</p>
     <div class="cards" id="cards"><p>Building robots...</p></div>
-    <div class="keys"><kbd>W</kbd> <kbd>S</kbd> forward and back · <kbd>A</kbd> <kbd>D</kbd> step sideways · <kbd>Q</kbd> <kbd>E</kbd>, arrow keys or mouse to turn · <kbd>J</kbd>/<kbd>Z</kbd> or left click: left punch · <kbd>K</kbd>/<kbd>X</kbd> or right click: right punch · <kbd>L</kbd>/<kbd>Shift</kbd> block · <kbd>F</kbd> lock onto opponent. Heads swivel to track the other robot. Touch screens get on-screen buttons, and dragging turns.</div>
+    <div class="keys"><b>Phone:</b> tilt the phone side to side to lean and dodge; on-screen buttons move, punch and block. <b>Keyboard:</b> <kbd>W A S D</kbd> or arrows move · <kbd>Q</kbd> <kbd>E</kbd> lean left and right · <kbd>J</kbd>/<kbd>Z</kbd> or left click: left punch · <kbd>K</kbd>/<kbd>X</kbd> or right click: right punch · <kbd>L</kbd>/<kbd>Shift</kbd> block. You can't punch or block while leaning far over.</div>
   </div>
 </div>
 
@@ -103,12 +103,12 @@ kbd{font:700 13px Barlow,sans-serif;background:#2a2c3a;border-radius:5px;padding
 
 <div id="pad">
   <div class="dp">
-    <button class="pb t" data-k="tl">&#8634;</button><button class="pb" data-k="f">&#9650;</button><button class="pb t" data-k="tr">&#8635;</button>
+    <button class="pb t" data-k="ql">Lean</button><button class="pb" data-k="f">&#9650;</button><button class="pb t" data-k="qe">Lean</button>
     <button class="pb" data-k="l">&#9664;</button><span></span><button class="pb" data-k="r">&#9654;</button>
     <span></span><button class="pb" data-k="b">&#9660;</button><span></span>
   </div>
   <div class="acts">
-    <button class="pb sm" data-k="lk">Lock</button><button class="pb sm blk" data-k="g">Block</button>
+    <button class="pb sm" data-k="fl">Flip tilt</button><button class="pb sm blk" data-k="g">Block</button>
     <button class="pb" data-k="p0">Left</button><button class="pb" data-k="p1">Right</button>
   </div>
 </div>
@@ -120,11 +120,11 @@ const $=id=>document.getElementById(id), PI=Math.PI;
 const wrap=a=>((a+PI)%(2*PI)+2*PI)%(2*PI)-PI, clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rnd=Math.random;
 const ROBOTS=[
   {name:'Red Brawler',tag:'Legs',css:'#ff5a5f',color:0xd62828,accent:0xffd23f,hp:110,power:10,pspd:1,reach:1,move:3.4,turn:3.2,acc:9,rad:.7,build:'brawler',desc:'A classic two-legged boxer. Good at everything.'},
-  {name:'Iron Tank',tag:'Treads',css:'#8fb0d8',color:0x4a6a94,accent:0xffb703,hp:160,power:14,pspd:.68,reach:.85,move:2.2,turn:1.9,acc:4,rad:.95,build:'tank',desc:'Rolls on treads. Slow to turn, hits like a truck.'},
+  {name:'Iron Tank',tag:'Treads',css:'#8fb0d8',color:0x4a6a94,accent:0xffb703,hp:160,power:14,pspd:.68,reach:.85,move:2.2,turn:1.9,acc:4,rad:.95,build:'tank',desc:'Rolls on treads. Slow to dodge, hits like a truck.'},
   {name:'Volt Runner',tag:'Unicycle',css:'#f2c230',color:0xf2b705,accent:0x2a2a2a,hp:78,power:6.5,pspd:1.6,reach:.95,move:5,turn:4.4,acc:7,rad:.5,build:'volt',desc:'Balances on one wheel. Blazing speed, light jabs.'},
   {name:'Long Arm',tag:'Stilts',css:'#b48cff',color:0x7b3fe4,accent:0x7dffcf,hp:95,power:8.5,pspd:.9,reach:1.65,move:3,turn:2.6,acc:7,rad:.55,build:'stilt',desc:'Towers on stilts with telescoping arms.'},
   {name:'Hover Orb',tag:'Hover',css:'#3fd6dc',color:0x1fa8b0,accent:0xff5fa2,hp:100,power:9,pspd:1.15,reach:1.05,move:3.9,turn:3.8,acc:2.6,rad:.72,build:'orb',desc:'Floats on thrusters and glides. Hard to stop.'},
-  {name:'Scrap Crab',tag:'4 legs',css:'#ff8a3d',color:0xe0621a,accent:0x9be564,hp:125,power:11,pspd:1.05,reach:1,move:3.1,turn:5.2,acc:8,rad:.9,build:'crab',desc:'Four legs and pincers. Spins on a dime.'}
+  {name:'Scrap Crab',tag:'4 legs',css:'#ff8a3d',color:0xe0621a,accent:0x9be564,hp:125,power:11,pspd:1.05,reach:1,move:3.1,turn:5.2,acc:8,rad:.9,build:'crab',desc:'Four legs and pincers. Quick to duck aside.'}
 ];
 
 /* ---------- three.js helpers ---------- */
@@ -235,7 +235,7 @@ function buildRobot(d){
   pr.dispose();
   const st=(l,v)=>`<div class="stat">${l}<i style="--w:${Math.round(clamp(v,.08,1)*100)}%"></i></div>`;
   $('cards').innerHTML=ROBOTS.map((r,i)=>`<button class="card" data-i="${i}" style="--c:${r.css}"><img alt="${r.name}" src="${imgs[i]}"><b>${r.name}<em>${r.tag}</em></b><small>${r.desc}</small>
-  <div class="stats">${st('Power',r.power/14)}${st('Armor',r.hp/160)}${st('Speed',r.move/5)}${st('Punch',r.pspd/1.6)}${st('Reach',r.reach/1.65)}${st('Turn',r.turn/5.2)}</div></button>`).join('');
+  <div class="stats">${st('Power',r.power/14)}${st('Armor',r.hp/160)}${st('Speed',r.move/5)}${st('Punch',r.pspd/1.6)}${st('Reach',r.reach/1.65)}${st('Dodge',r.turn/5.2)}</div></button>`).join('');
 }
 
 /* ---------- arena ---------- */
@@ -259,12 +259,12 @@ for(let i=0;i<4;i++){const a=corners[i],b=corners[(i+1)%4];
 
 /* ---------- state ---------- */
 let pl=null,en=null,state='menu',pIdx=0,eIdx=1,shake=0,msgT=0,popT=0,T=0,actx=null,camH=0,menuBot=null,menuIdx=-1;
-const inp={f:0,b:0,l:0,r:0,tl:0,tr:0,g:0},V1=new THREE.Vector3(),V2=new THREE.Vector3();
-let mouseTurn=0;
+const inp={f:0,b:0,l:0,r:0,ql:0,qe:0,g:0},V1=new THREE.Vector3(),V2=new THREE.Vector3();
+let tiltOn=false,tiltRaw=0,tiltZero=0,tiltSign=1,tiltHooked=false;
 function makeFighter(d,z,h){
   const r=buildRobot(d);scene.add(r.g);
   return Object.assign(r,{pos:new THREE.Vector3(0,.1,z),h,vel:new THREE.Vector3(),kv:new THREE.Vector3(),hp:d.hp,blocking:false,blockAmt:0,stun:0,flash:0,wob:0,
-    ko:false,hOff:0,hV:0,cool:1.2,think:0,strafe:0,aimErr:0,mode:'press',blockT:0,win:false,phase:0,clock:rnd()*9,twist:0,headYaw:0,aimP:0,lock:false});
+    ko:false,hOff:0,hV:0,cool:1.2,think:0,strafe:0,aimErr:0,mode:'press',blockT:0,win:false,phase:0,clock:rnd()*9,twist:0,headYaw:0,aimP:0,lean:0,leanGoal:0,leanT:0,leanDir:0});
 }
 function showMenuBot(i){
   if(i===menuIdx)return;menuIdx=i;if(menuBot)scene.remove(menuBot.g);
@@ -277,12 +277,27 @@ function startFight(pi){
   pl=makeFighter(ROBOTS[pIdx],3,PI);en=makeFighter(ROBOTS[eIdx],-3,0);camH=PI;
   $('pName').textContent=ROBOTS[pIdx].name;$('eName').textContent=ROBOTS[eIdx].name;setLock(false);
   ['select','over'].forEach(i=>$(i).classList.add('hide'));['hud','help'].forEach(i=>$(i).classList.remove('hide'));$('pad').classList.add('on');
-  updHp();state='intro';T=0;say('Ready...',1);
+  updHp();state='intro';T=0;tiltZero=tiltRaw;tagTilt();say('Ready...',1);
 }
 function say(t,dur){const m=$('msg');m.textContent=t;m.style.opacity=1;msgT=dur}
 function pop(t){const m=$('pop');m.textContent=t;m.style.opacity=1;popT=.7}
 function updHp(){$('pHp').style.width=Math.max(0,pl.hp/pl.d.hp*100)+'%';$('eHp').style.width=Math.max(0,en.hp/en.d.hp*100)+'%'}
-function setLock(v){if(pl)pl.lock=v;$('lockTag').textContent=v?'Locked on':'Free aim'}
+function setLock(){}
+function tagTilt(){$('lockTag').textContent=tiltOn?'Tilt to dodge':'Tilt off: use Q/E'}
+function readTilt(e){
+  const a=(screen.orientation&&screen.orientation.angle)||window.orientation||0;
+  const v=a===90?e.beta:(a===-90||a===270)?-e.beta:e.gamma;if(v==null)return;
+  if(!tiltOn){tiltOn=true;tiltZero=v;tagTilt()}tiltRaw=v;
+}
+function enableTilt(){
+  if(tiltHooked)return;tiltHooked=true;
+  try{const D=window.DeviceOrientationEvent;if(!D)return;addEventListener('deviceorientation',readTilt);
+    if(typeof D.requestPermission==='function')D.requestPermission().catch(()=>{})}catch(err){}
+}
+function playerLean(){
+  if(tiltOn){let d=(tiltRaw-tiltZero)*tiltSign;d=Math.abs(d)<3?0:d-Math.sign(d)*3;return clamp(d/22,-1,1)}
+  return inp.qe-inp.ql;
+}
 
 /* ---------- audio ---------- */
 function sfx(type){
@@ -297,22 +312,22 @@ const other=f=>f===pl?en:pl;
 const angTo=(a,b)=>Math.atan2(b.pos.x-a.pos.x,b.pos.z-a.pos.z);
 const dist=(a,b)=>Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z);
 function punch(f,i){
-  if(state!=='fight'||f.ko||f.stun>0||f.blocking)return;
+  if(state!=='fight'||f.ko||f.stun>0||f.blocking||Math.abs(f.lean)>.6)return;
   const a=f.arms[i];if(a.st!==0||f.arms[1-i].st===1)return;
   a.st=1;a.t=0;a.hit=false;sfx('whoosh');
-  if(f===pl&&!en.blocking&&en.stun<=0&&Math.abs(wrap(angTo(en,pl)-en.h))<.7&&rnd()<.28){en.blocking=true;en.blockT=.4+rnd()*.3}
+  if(f===pl&&!en.blocking&&en.stun<=0&&en.leanT<=0){const q=rnd();if(q<.22){en.blocking=true;en.blockT=.4+rnd()*.3}else if(q<.42){en.leanT=.5+rnd()*.3;en.leanDir=rnd()<.5?-1:1}}
 }
 function contact(att,a){
   const def=other(att);if(def.ko)return null;
   a.fist.getWorldPosition(V1);def.head.getWorldPosition(V2);V2.y+=def.hc;
   if(V1.distanceTo(V2)<def.hr+a.r+.1)return'head';
-  const ly=V1.y-def.g.position.y;
-  if(Math.hypot(V1.x-def.pos.x,V1.z-def.pos.z)<def.tr+a.r+.08&&ly>def.ty[0]-a.r&&ly<def.ty[1]+a.r)return'body';
+  V2.set(0,(def.ty[0]+def.ty[1])/2,0);def.g.localToWorld(V2);
+  if(Math.hypot(V1.x-V2.x,V1.z-V2.z)<def.tr+a.r+.08&&Math.abs(V1.y-V2.y)<(def.ty[1]-def.ty[0])/2+a.r)return'body';
   return null;
 }
 function land(att,zone){
   const def=other(att);
-  const front=Math.cos(wrap(angTo(def,att)-def.h))>.3,blocked=def.blocking&&front;
+  const front=Math.cos(wrap(angTo(def,att)-def.h))>.3,blocked=def.blocking&&front&&Math.abs(def.lean)<.5;
   let dmg=att.d.power*(.85+rnd()*.3)*(zone==='head'?1.35:1)*(front?1:1.25);if(blocked)dmg*=.15;
   def.hp-=dmg;def.flash=.15;
   const dx=def.pos.x-att.pos.x,dz=def.pos.z-att.pos.z,L=Math.hypot(dx,dz)||1,k=(blocked?1.2:3.4)*Math.sqrt(att.d.power/def.d.hp*11);
@@ -324,7 +339,7 @@ function land(att,zone){
   if(def.hp<=0){def.ko=true;def.hV=9;att.win=true;state='over';sfx('ko');say('K.O.!',2);
     setTimeout(()=>{const w=att===pl;$('overT').textContent=w?'You win!':'Knocked out!';
       $('overS').textContent=w?`${pl.d.name} popped the lid off ${en.d.name}.`:`${en.d.name} knocked your block off. Try again?`;
-      $('over').classList.remove('hide');$('pad').classList.remove('on');if(document.pointerLockElement)document.exitPointerLock()},1800)}
+      $('over').classList.remove('hide');$('pad').classList.remove('on');},1800)}
 }
 function updArms(f,dt){
   const sp=f.d.pspd,o=other(f);
@@ -336,7 +351,6 @@ function updArms(f,dt){
       if(k>=1&&a.st===1){a.st=2;a.t=0}}
     else if(a.st===2){a.t+=dt;if(a.t>.06){a.st=3;a.t=0}}
     else if(a.st===3){a.t+=dt;const k=Math.min(a.t/(.2/sp),1);a.ext+=(a.rest-a.ext)*k;if(k>=1){a.st=0;a.ext=a.rest}}
-    if(a.st===1||a.st===2)tw=a.s*-.3;
     const shY=f.g.position.y+f.upper.position.y+a.shY,tY=o?o.g.position.y+(o.ty[0]+o.ty[1])/2:shY;
     const want=inFront?clamp(Math.atan2(shY-tY,Math.max(dist(f,o),1)),-.5,.55):0;
     f.aimP+=(want-f.aimP)*Math.min(1,dt*6);
@@ -348,10 +362,10 @@ function updArms(f,dt){
 }
 function drive(f,fw,st,turn,dt){
   if(f.ko){fw=st=turn=0}
-  f.h=wrap(f.h+turn*f.d.turn*dt*(f.stun>0?.4:1));
+  const o=other(f);if(o&&!f.ko)f.h=wrap(f.h+wrap(angTo(f,o)-f.h)*Math.min(1,dt*9));
   const s=Math.sin(f.h),c=Math.cos(f.h);
   let tx=s*fw-c*st,tz=c*fw+s*st;const n=Math.hypot(tx,tz);if(n>1){tx/=n;tz/=n}
-  const spd=f.d.move*(f.blocking?.45:1)*(f.stun>0?.35:1)*(fw<0?.8:1);
+  const spd=f.d.move*(f.blocking?.45:1)*(f.stun>0?.35:1)*(fw<0?.8:1)*(1-Math.abs(f.lean)*.4);
   const k=Math.min(1,dt*f.d.acc);f.vel.x+=(tx*spd-f.vel.x)*k;f.vel.z+=(tz*spd-f.vel.z)*k;
   f.pos.x+=(f.vel.x+f.kv.x)*dt;f.pos.z+=(f.vel.z+f.kv.z)*dt;f.kv.multiplyScalar(Math.pow(.015,dt));
 }
@@ -367,6 +381,7 @@ function ai(e,dt){
   e.think-=dt;
   if(e.think<=0){e.think=.5+rnd()*.9;e.strafe=[-1,-.6,0,.6,1][Math.floor(rnd()*5)];e.aimErr=(rnd()-.5)*.35;e.mode=rnd()<(e.hp<e.d.hp*.35?.3:.12)?'back':'press'}
   if(e.blocking){e.blockT-=dt;if(e.blockT<=0)e.blocking=false}
+  e.leanT-=dt;e.leanGoal=e.leanT>0?e.leanDir:0;
   const diff=wrap(angTo(e,p)-e.h+e.aimErr);
   const fw=e.mode==='back'?-.7:d>eng-.15?1:d<eng-.8?-.5:0;
   drive(e,fw,e.strafe*(d<eng+1.2?1:.4),clamp(diff*2.5,-1,1),dt);
@@ -380,10 +395,8 @@ function updFighter(f,dt){
   f.phase+=dt*amt*9;
   f.g.position.set(f.pos.x,f.pos.y+(f.ko?0:Math.abs(Math.sin(f.clock*5))*.03),f.pos.z);f.g.rotation.set(0,f.h,0);
   f.anim(f,lf,ls,amt,dt);f.g.rotation.y=f.h;
+  f.lean+=((f.ko?0:f.leanGoal)-f.lean)*Math.min(1,dt*(2+f.d.turn*1.6));f.g.rotation.z+=f.lean*.5;
   updArms(f,dt);
-  const o=other(f);let yaw=wrap(angTo(f,o)-f.h-f.twist);
-  yaw=Math.abs(yaw)<1.4?yaw:Math.sin(f.clock*1.6)*.6;
-  f.headYaw+=(yaw-f.headYaw)*Math.min(1,dt*7);
   f.head.rotation.set(-Math.sin(f.wob*14)*f.wob*.5,f.headYaw,Math.sin(f.wob*11)*f.wob*.3);
   if(f.ko){f.hV+=(1.1-f.hOff)*55*dt;f.hV*=Math.pow(.04,dt);f.hOff+=f.hV*dt;
     f.head.position.y=f.headBase+f.hOff;f.head.rotation.z=Math.sin(f.clock*9)*.3;
@@ -417,10 +430,9 @@ function frame(){
     if(state==='intro'&&T>1.1){state='fight';say('Fight!',.8)}
     if(state==='fight'){
       pl.blocking=!!inp.g&&pl.stun<=0;
-      let turn=(inp.tl-inp.tr)+mouseTurn/Math.max(dt,.001)/pl.d.turn;mouseTurn=0;
-      if(pl.lock)turn=clamp(wrap(angTo(pl,en)-pl.h)*3,-1,1);
-      drive(pl,inp.f-inp.b,inp.r-inp.l,clamp(turn,-3,3),dt);ai(en,dt);collide();
-    }else{drive(pl,0,0,0,dt);drive(en,0,0,0,dt);collide()}
+      pl.leanGoal=playerLean();if(Math.abs(pl.lean)>.5)pl.blocking=false;
+      drive(pl,inp.f-inp.b,inp.r-inp.l,0,dt);ai(en,dt);collide();
+    }else{pl.leanGoal=en.leanGoal=0;drive(pl,0,0,0,dt);drive(en,0,0,0,dt);collide()}
     updFighter(pl,dt);updFighter(en,dt);
     camH+=wrap(pl.h-camH)*Math.min(1,dt*7);
     const s=Math.sin(camH),c=Math.cos(camH);
@@ -438,40 +450,29 @@ addEventListener('resize',resize);resize();showMenuBot(0);frame();
 /* ---------- input ---------- */
 function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();actx.resume()}catch(e){}}
 const cards=$('cards');
-cards.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){unlockAudio();startFight(+c.dataset.i)}});
+cards.addEventListener('click',e=>{const c=e.target.closest('.card');if(c){unlockAudio();enableTilt();startFight(+c.dataset.i)}});
 for(const ev of['pointerover','focusin'])cards.addEventListener(ev,e=>{const c=e.target.closest('.card');if(c)showMenuBot(+c.dataset.i)});
-$('again').onclick=()=>startFight(pIdx);
+$('again').onclick=()=>{enableTilt();startFight(pIdx)};
 $('pick').onclick=()=>{$('over').classList.add('hide');$('select').classList.remove('hide');['hud','help'].forEach(i=>$(i).classList.add('hide'));
   state='menu';scene.remove(pl.g);scene.remove(en.g);pl=en=null;showMenuBot(pIdx)};
-const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',KeyD:'r',KeyQ:'tl',ArrowLeft:'tl',KeyE:'tr',ArrowRight:'tr',KeyL:'g',ShiftLeft:'g',ShiftRight:'g',KeyC:'g',Space:'g'};
+const KM={KeyW:'f',ArrowUp:'f',KeyS:'b',ArrowDown:'b',KeyA:'l',ArrowLeft:'l',KeyD:'r',ArrowRight:'r',KeyQ:'ql',KeyE:'qe',KeyL:'g',ShiftLeft:'g',ShiftRight:'g',KeyC:'g',Space:'g'};
 addEventListener('keydown',e=>{
   if(KM[e.code]){inp[KM[e.code]]=1;e.preventDefault()}
   if(!pl||e.repeat)return;
   if(e.code==='KeyJ'||e.code==='KeyZ')punch(pl,0);
   if(e.code==='KeyK'||e.code==='KeyX')punch(pl,1);
-  if(e.code==='KeyF')setLock(!pl.lock);
 });
 addEventListener('keyup',e=>{if(KM[e.code])inp[KM[e.code]]=0});
 addEventListener('blur',()=>{for(const k in inp)inp[k]=0});
 const cv=renderer.domElement;let drag=null;
 cv.addEventListener('pointerdown',e=>{
   if(!pl||state==='menu')return;unlockAudio();
-  if(e.pointerType==='mouse'){
-    if(!document.pointerLockElement){try{const r=cv.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(err){}}
-    punch(pl,e.button===2?1:0);
-  }
-  drag={x:e.clientX,id:e.pointerId};
+  if(e.pointerType==='mouse')punch(pl,e.button===2?1:0);
 });
-addEventListener('pointermove',e=>{
-  if(!pl)return;
-  if(document.pointerLockElement===cv){mouseTurn-=e.movementX*.004}
-  else if(drag&&drag.id===e.pointerId){mouseTurn-=(e.clientX-drag.x)*.008;drag.x=e.clientX}
-});
-addEventListener('pointerup',e=>{if(drag&&drag.id===e.pointerId)drag=null});
 document.querySelectorAll('#pad .pb').forEach(b=>{
   const k=b.dataset.k;
   b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();unlockAudio();if(!pl)return;
-    if(k[0]==='p')punch(pl,+k[1]);else if(k==='lk')setLock(!pl.lock);else inp[k]=1});
+    if(k[0]==='p')punch(pl,+k[1]);else if(k==='fl'){tiltSign*=-1;tiltZero=tiltRaw}else inp[k]=1});
   for(const ev of['pointerup','pointercancel','pointerleave'])b.addEventListener(ev,()=>{if(k in inp)inp[k]=0});
 });
 addEventListener('contextmenu',e=>e.preventDefault());
